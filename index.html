@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Estudiantes Extranjeros UCM 2025-2026</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --ucm-green: #4A6741; --ucm-green-dark: #2E4A2E; --ucm-yellow: #C8A84B;
+      --ucm-light: #EAF0E8; --bg: #f5f5f3; --surface: #ffffff; --surface-alt: #f0f2ef;
+      --text: #1a1a1a; --text-muted: #666; --border: rgba(0,0,0,0.1); --radius: 10px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg:#1a1c19; --surface:#242720; --surface-alt:#2e302b;
+        --text:#e8ebe4; --text-muted:#9aa395; --border:rgba(255,255,255,0.1); --ucm-light:#2e3a2b;
+      }
+    }
+    body { font-family: Arial, sans-serif; background: var(--bg); color: var(--text); min-height:100vh; padding:2rem 1rem; }
+    .container { max-width: 980px; margin: 0 auto; }
+    header { background: var(--ucm-green-dark); color:#fff; border-radius:var(--radius); padding:1.5rem 2rem; margin-bottom:1.5rem; }
+    header h1 { font-size:1.2rem; font-weight:700; margin-bottom:4px; }
+    header p  { font-size:0.85rem; opacity:0.75; }
+    .ucm-bar  { height:4px; background:var(--ucm-yellow); border-radius:2px; margin-top:10px; }
+    .note { font-size:11px; color:var(--text-muted); margin-top:6px; font-style:italic; }
+    .stats-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin-bottom:1.5rem; }
+    .stat-card { background:var(--surface); border:0.5px solid var(--border); border-radius:var(--radius); padding:1rem; text-align:center; }
+    .stat-card .label { font-size:11px; color:var(--text-muted); margin-bottom:6px; }
+    .stat-card .value { font-size:1.5rem; font-weight:700; }
+    .stat-card .sub   { font-size:11px; color:var(--text-muted); margin-top:3px; }
+    .value.yellow { color:var(--ucm-yellow); }
+    .value.green  { color:var(--ucm-green); }
+    .card { background:var(--surface); border:0.5px solid var(--border); border-radius:var(--radius); padding:1.5rem; margin-bottom:1.5rem; }
+    .card h2 { font-size:1rem; font-weight:600; margin-bottom:1rem; }
+    .tabs { display:flex; gap:6px; margin-bottom:1.25rem; flex-wrap:wrap; }
+    .tab { font-size:13px; padding:6px 16px; border-radius:8px; cursor:pointer; border:0.5px solid var(--border); background:var(--surface-alt); color:var(--text); transition:all .15s; font-family:inherit; }
+    .tab:hover { background:var(--ucm-light); }
+    .tab.active { background:var(--ucm-green); color:#fff; border-color:var(--ucm-green); }
+    .controls { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:1.25rem; align-items:center; }
+    .btn-group { display:flex; gap:6px; align-items:center; }
+    .btn-group label { font-size:12px; color:var(--text-muted); }
+    .btn { font-size:13px; padding:6px 14px; border-radius:8px; cursor:pointer; border:0.5px solid var(--border); background:var(--surface-alt); color:var(--text); transition:all .15s; font-family:inherit; }
+    .btn:hover { background:var(--ucm-light); }
+    .btn.active { background:var(--ucm-green); color:#fff; border-color:var(--ucm-green); }
+    .legend { display:flex; gap:16px; margin-bottom:12px; font-size:12px; color:var(--text-muted); }
+    .legend span { display:flex; align-items:center; gap:6px; }
+    .dot { width:10px; height:10px; border-radius:2px; display:inline-block; }
+    .chart-wrapper { position:relative; width:100%; }
+    /* Comparison cards */
+    .level-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; margin-bottom:1.5rem; }
+    .level-card { background:var(--surface); border:0.5px solid var(--border); border-radius:var(--radius); padding:1.25rem; }
+    .level-card h3 { font-size:13px; font-weight:700; color:var(--ucm-green-dark); margin-bottom:.75rem; text-transform:uppercase; letter-spacing:.03em; }
+    .level-stat { display:flex; justify-content:space-between; align-items:center; padding:4px 0; border-bottom:0.5px solid var(--border); font-size:13px; }
+    .level-stat:last-child { border-bottom:none; }
+    .level-stat .val { font-weight:700; }
+    .level-stat .pct { font-size:11px; color:var(--text-muted); }
+    /* Table */
+    .search-bar { display:flex; gap:8px; margin-bottom:1rem; }
+    .search-bar input { flex:1; padding:7px 12px; border:0.5px solid var(--border); border-radius:8px; background:var(--surface-alt); color:var(--text); font-size:13px; font-family:inherit; outline:none; }
+    .search-bar input:focus { border-color:var(--ucm-green); }
+    .table-wrapper { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th { background:var(--ucm-green-dark); color:#fff; padding:9px 10px; text-align:center; font-weight:600; position:sticky; top:0; cursor:pointer; white-space:nowrap; }
+    th.left { text-align:left; }
+    td { padding:7px 10px; text-align:center; border-bottom:0.5px solid var(--border); white-space:nowrap; }
+    td.left { text-align:left; }
+    tr.section td { background:var(--ucm-green) !important; color:#fff; font-weight:700; }
+    tr.total-row td { background:var(--ucm-green-dark) !important; color:#fff; font-weight:700; }
+    tr:not(.section):not(.total-row):nth-child(even) td { background:var(--surface-alt); }
+    footer { text-align:center; font-size:12px; color:var(--text-muted); margin-top:2rem; padding-top:1rem; border-top:0.5px solid var(--border); }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>Estudiantes Extranjeros de la UCM por Tipo de Estudio, Centro y Sexo</h1>
+    <p>Curso 2025-2026 · Avance de datos 01/01/2026 · Área de Análisis – Centro de Inteligencia Institucional</p>
+    <div class="ucm-bar"></div>
+    <p class="note">Estudiante Extranjero: estudiante con nacionalidad no española que cursa estudios oficiales en la UCM (no confundir con alumnado Erasmus)</p>
+  </header>
+
+  <!-- Stats -->
+  <div class="stats-grid">
+    <div class="stat-card"><div class="label">Total extranjeros</div><div class="value">8.416</div><div class="sub">13,1% del total matriculado</div></div>
+    <div class="stat-card"><div class="label">Mujeres</div><div class="value yellow">4.967</div><div class="sub">59,0%</div></div>
+    <div class="stat-card"><div class="label">Hombres</div><div class="value green">3.449</div><div class="sub">41,0%</div></div>
+    <div class="stat-card"><div class="label">En Grado</div><div class="value">4.847</div><div class="sub">10,2% del grado</div></div>
+    <div class="stat-card"><div class="label">En Doctorado</div><div class="value">1.523</div><div class="sub">24,3% del doctorado</div></div>
+    <div class="stat-card"><div class="label">En Máster</div><div class="value">2.046</div><div class="sub">26,0% del máster</div></div>
+  </div>
+
+  <!-- Level comparison cards -->
+  <div class="level-grid">
+    <div class="level-card">
+      <h3>🎓 Grado</h3>
+      <div class="level-stat"><span>Total extranjeros</span><span class="val">4.847</span></div>
+      <div class="level-stat"><span>Mujeres</span><span class="val">2.847 <span class="pct">(58,7%)</span></span></div>
+      <div class="level-stat"><span>% sobre matriculados</span><span class="val">10,2%</span></div>
+      <div class="level-stat"><span>Mayor procedencia</span><span class="val">UE (2.044)</span></div>
+      <div class="level-stat"><span>2ª procedencia</span><span class="val">Asia (1.262)</span></div>
+    </div>
+    <div class="level-card">
+      <h3>🔬 Doctorado</h3>
+      <div class="level-stat"><span>Total extranjeros</span><span class="val">1.523</span></div>
+      <div class="level-stat"><span>Mujeres</span><span class="val">808 <span class="pct">(53,1%)</span></span></div>
+      <div class="level-stat"><span>% sobre matriculados</span><span class="val">24,3%</span></div>
+      <div class="level-stat"><span>Mayor procedencia</span><span class="val">R. América (853)</span></div>
+      <div class="level-stat"><span>2ª procedencia</span><span class="val">UE (304)</span></div>
+    </div>
+    <div class="level-card">
+      <h3>📚 Máster Universitario</h3>
+      <div class="level-stat"><span>Total extranjeros</span><span class="val">2.046</span></div>
+      <div class="level-stat"><span>Mujeres</span><span class="val">1.312 <span class="pct">(64,1%)</span></span></div>
+      <div class="level-stat"><span>% sobre matriculados</span><span class="val">26,0%</span></div>
+      <div class="level-stat"><span>Mayor procedencia</span><span class="val">R. América (1.266)</span></div>
+      <div class="level-stat"><span>2ª procedencia</span><span class="val">Asia (347)</span></div>
+    </div>
+  </div>
+
+  <!-- Main chart: by region -->
+  <div class="card">
+    <h2>Extranjeros por región de procedencia</h2>
+    <div class="tabs">
+      <button class="tab active" id="tab-grado"     onclick="setNivel('grado')">Grado</button>
+      <button class="tab"        id="tab-doctorado" onclick="setNivel('doctorado')">Doctorado</button>
+      <button class="tab"        id="tab-master"    onclick="setNivel('master')">Máster</button>
+      <button class="tab"        id="tab-total"     onclick="setNivel('total')">Total</button>
+    </div>
+    <div class="controls">
+      <div class="btn-group">
+        <label>Vista</label>
+        <button class="btn active" id="btn-ambos"   onclick="setView('ambos')">Ambos</button>
+        <button class="btn"        id="btn-mujeres" onclick="setView('mujeres')">Mujeres</button>
+        <button class="btn"        id="btn-hombres" onclick="setView('hombres')">Hombres</button>
+      </div>
+    </div>
+    <div class="legend">
+      <span><span class="dot" style="background:#C8A84B;"></span>Mujeres</span>
+      <span><span class="dot" style="background:#4A6741;"></span>Hombres</span>
+    </div>
+    <div class="chart-wrapper" style="height:320px;">
+      <canvas id="regionChart" role="img" aria-label="Gráfico de barras de extranjeros UCM por región y nivel">
+        Datos de extranjeros por región de procedencia y nivel de estudio.
+      </canvas>
+    </div>
+  </div>
+
+  <!-- Comparative chart: % by level -->
+  <div class="card">
+    <h2>Comparativa de internacionalización por nivel (% extranjeros sobre matriculados)</h2>
+    <div class="chart-wrapper" style="height:220px;">
+      <canvas id="pctNivelChart" role="img" aria-label="Porcentaje de extranjeros sobre matriculados por nivel">
+        Grado 10,2%, Doctorado 24,3%, Máster 26,0%, Total 13,1%.
+      </canvas>
+    </div>
+  </div>
+
+  <!-- Pie / donut breakdown -->
+  <div class="card">
+    <h2>Distribución por región — Total extranjeros</h2>
+    <div style="display:flex; flex-wrap:wrap; gap:2rem; align-items:center;">
+      <div style="position:relative; width:220px; height:220px; flex-shrink:0;">
+        <canvas id="donutRegion" role="img" aria-label="Distribución de extranjeros por región de procedencia">
+          Resto América 37,6%, Asia 22,2%, UE 31,8%, Resto Europa 3,3%.
+        </canvas>
+      </div>
+      <div style="flex:1; min-width:200px;">
+        <div id="region-legend" style="font-size:13px; line-height:2;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Data table -->
+  <div class="card">
+    <h2>Tabla de datos — Resumen por nivel y tipo de centro</h2>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th class="left">Tipo de Centro</th>
+            <th colspan="2">Total</th>
+            <th colspan="2">Grado</th>
+            <th colspan="2">Doctorado</th>
+            <th colspan="2">Máster</th>
+          </tr>
+          <tr>
+            <th class="left"></th>
+            <th>T</th><th>M</th>
+            <th>T</th><th>M</th>
+            <th>T</th><th>M</th>
+            <th>T</th><th>M</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="left">Facultades</td>
+            <td>8.307</td><td>4.888</td>
+            <td>4.771</td><td>2.792</td>
+            <td>1.513</td><td>805</td>
+            <td>2.023</td><td>1.291</td>
+          </tr>
+          <tr>
+            <td class="left">Centros Adscritos</td>
+            <td>87</td><td>66</td>
+            <td>76</td><td>55</td>
+            <td>—</td><td>—</td>
+            <td>11</td><td>11</td>
+          </tr>
+          <tr>
+            <td class="left">Otros Centros</td>
+            <td>22</td><td>13</td>
+            <td>—</td><td>—</td>
+            <td>10</td><td>3</td>
+            <td>12</td><td>10</td>
+          </tr>
+          <tr class="total-row">
+            <td class="left">TOTAL</td>
+            <td>8.416</td><td>4.967</td>
+            <td>4.847</td><td>2.847</td>
+            <td>1.523</td><td>808</td>
+            <td>2.046</td><td>1.312</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 style="margin-top:1.5rem;">Tabla de datos — Extranjeros por región y nivel</h2>
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="Buscar región..." oninput="filterRegTable()" />
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th class="left" onclick="sortRegTable(0)" style="cursor:pointer;">Región ↕</th>
+            <th colspan="2">Grado</th>
+            <th colspan="2">Doctorado</th>
+            <th colspan="2">Máster</th>
+            <th onclick="sortRegTable(7)" style="cursor:pointer;">Total ↕</th>
+          </tr>
+          <tr>
+            <th class="left"></th>
+            <th>T</th><th>M</th>
+            <th>T</th><th>M</th>
+            <th>T</th><th>M</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="regTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <footer>
+    Fuente: Universidad Complutense de Madrid · Área de Análisis · Centro de Inteligencia Institucional · Avance de datos 01/01/2026
+  </footer>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────
+const regions = ['UE','Resto Europa','América Norte','Resto América','África','Asia','Oceanía'];
+const regionColors = ['#C8A84B','#d4b86a','#4A6741','#5c7d52','#2E4A2E','#8a9e85','#b8c9b4'];
+
+const data = {
+  grado:     { m:[1071,130,17,695,161,772,1],    h:[973,93,21,348,72,490,1]   },
+  doctorado: { m:[160,18,15,417,18,180,0],        h:[144,9,18,436,28,79,1]    },
+  master:    { m:[222,21,17,794,21,237,0],         h:[102,6,21,472,23,110,0]   },
+};
+data.total = {
+  m: regions.map((_,i) => data.grado.m[i] + data.doctorado.m[i] + data.master.m[i]),
+  h: regions.map((_,i) => data.grado.h[i] + data.doctorado.h[i] + data.master.h[i]),
+};
+
+let currentNivel = 'grado', currentView = 'ambos';
+
+function buildDS() {
+  const d = data[currentNivel];
+  const ds = [];
+  if (currentView !== 'hombres') ds.push({ label:'Mujeres',  data:d.m, backgroundColor:'#C8A84B', borderRadius:4, borderSkipped:false });
+  if (currentView !== 'mujeres') ds.push({ label:'Hombres',  data:d.h, backgroundColor:'#4A6741', borderRadius:4, borderSkipped:false });
+  return ds;
+}
+
+// Region bar chart
+const regionChart = new Chart(document.getElementById('regionChart'), {
+  type: 'bar',
+  data: { labels: regions, datasets: buildDS() },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: ctx=>`${ctx.dataset.label}: ${ctx.raw.toLocaleString('es-ES')}` } } },
+    scales:{
+      x:{ grid:{display:false}, ticks:{color:'#888',font:{size:11}} },
+      y:{ grid:{color:'rgba(128,128,128,0.12)'}, ticks:{color:'#888',font:{size:11}, callback:v=>v.toLocaleString('es-ES')} }
+    },
+    animation:{duration:350, easing:'easeInOutQuart'}
+  }
+});
+
+function setNivel(n) {
+  currentNivel = n;
+  regionChart.data.datasets = buildDS(); regionChart.update();
+  ['grado','doctorado','master','total'].forEach(id => {
+    document.getElementById('tab-'+id).className = 'tab'+(id===n?' active':'');
+  });
+}
+function setView(v) {
+  currentView = v;
+  regionChart.data.datasets = buildDS(); regionChart.update();
+  ['ambos','mujeres','hombres'].forEach(id => {
+    document.getElementById('btn-'+id).className = 'btn'+(id===v?' active':'');
+  });
+}
+
+// Pct by level chart
+new Chart(document.getElementById('pctNivelChart'), {
+  type:'bar',
+  data:{
+    labels:['Grado','Doctorado','Máster Univ.','TOTAL'],
+    datasets:[
+      { label:'Total',    data:[10.2,24.3,26.0,13.1], backgroundColor:[ucmY,ucmG,ucmD,'#2E4A2E'], borderRadius:4, borderSkipped:false },
+      { label:'Mujeres',  data:[9.5,24.1,27.1,12.4],  backgroundColor:['rgba(200,168,75,.5)','rgba(74,103,65,.5)','rgba(74,103,65,.7)','rgba(46,74,46,.5)'], borderRadius:4, borderSkipped:false },
+    ]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{
+      legend:{position:'bottom', labels:{font:{size:11}, color:'#888'}},
+      tooltip:{ callbacks:{ label:ctx=>`${ctx.dataset.label}: ${ctx.raw}%` } }
+    },
+    scales:{
+      x:{ grid:{display:false}, ticks:{color:'#888',font:{size:12}} },
+      y:{ max:30, grid:{color:'rgba(128,128,128,0.12)'}, ticks:{color:'#888',font:{size:11}, callback:v=>v+'%'} }
+    },
+    animation:{duration:350}
+  }
+});
+
+// Color helpers
+var ucmY='#C8A84B', ucmG='#4A6741', ucmD='#3d5c35';
+
+// Donut by region (total)
+const totalByRegion = regions.map((_,i) => data.total.m[i]+data.total.h[i]);
+const totalAll = totalByRegion.reduce((a,b)=>a+b,0);
+
+new Chart(document.getElementById('donutRegion'), {
+  type:'doughnut',
+  data:{
+    labels:regions,
+    datasets:[{ data:totalByRegion, backgroundColor:regionColors, borderWidth:0, hoverOffset:8 }]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false, cutout:'60%',
+    plugins:{
+      legend:{display:false},
+      tooltip:{ callbacks:{ label:ctx=>`${ctx.label}: ${ctx.raw.toLocaleString('es-ES')} (${((ctx.raw/totalAll)*100).toFixed(1)}%)` } }
+    }
+  }
+});
+
+// Build legend
+const legendEl = document.getElementById('region-legend');
+legendEl.innerHTML = regions.map((r,i) => {
+  const tot = totalByRegion[i];
+  const pct = ((tot/totalAll)*100).toFixed(1);
+  return `<div style="display:flex;align-items:center;gap:8px;padding:2px 0;border-bottom:0.5px solid var(--border);">
+    <span style="width:10px;height:10px;border-radius:2px;background:${regionColors[i]};flex-shrink:0;"></span>
+    <span style="flex:1;">${r}</span>
+    <strong>${tot.toLocaleString('es-ES')}</strong>
+    <span style="color:var(--text-muted);font-size:11px;min-width:38px;text-align:right;">${pct}%</span>
+  </div>`;
+}).join('');
+
+// Region data table
+const regRows = regions.map((r,i) => ({
+  region: r,
+  gt: data.grado.m[i]+data.grado.h[i],     gm: data.grado.m[i],
+  dt: data.doctorado.m[i]+data.doctorado.h[i], dm: data.doctorado.m[i],
+  mt: data.master.m[i]+data.master.h[i],    mm: data.master.m[i],
+  tot: totalByRegion[i]
+}));
+
+function renderRegTable(rows) {
+  document.getElementById('regTableBody').innerHTML = rows.map(r =>
+    `<tr>
+      <td class="left">${r.region}</td>
+      <td>${r.gt.toLocaleString('es-ES')}</td><td>${r.gm.toLocaleString('es-ES')}</td>
+      <td>${r.dt.toLocaleString('es-ES')}</td><td>${r.dm.toLocaleString('es-ES')}</td>
+      <td>${r.mt.toLocaleString('es-ES')}</td><td>${r.mm.toLocaleString('es-ES')}</td>
+      <td><strong>${r.tot.toLocaleString('es-ES')}</strong></td>
+    </tr>`
+  ).join('') +
+  `<tr class="total-row">
+    <td class="left">TOTAL</td>
+    <td>4.847</td><td>2.847</td>
+    <td>1.523</td><td>808</td>
+    <td>2.046</td><td>1.312</td>
+    <td>8.416</td>
+  </tr>`;
+}
+renderRegTable(regRows);
+
+function filterRegTable() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  renderRegTable(regRows.filter(r => r.region.toLowerCase().includes(q)));
+}
+
+let sortDirReg = {};
+function sortRegTable(col) {
+  sortDirReg[col] = !sortDirReg[col];
+  const sorted = [...regRows].sort((a,b) => {
+    const keys = ['region','gt','gm','dt','dm','mt','mm','tot'];
+    const va = a[keys[col]], vb = b[keys[col]];
+    if (typeof va==='string') return sortDirReg[col] ? va.localeCompare(vb,'es') : vb.localeCompare(va,'es');
+    return sortDirReg[col] ? va-vb : vb-va;
+  });
+  renderRegTable(sorted);
+}
+</script>
+</body>
+</html>
